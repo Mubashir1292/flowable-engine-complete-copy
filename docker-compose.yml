@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: flowable-postgres
+    environment:
+      POSTGRES_DB: flowable
+      POSTGRES_USER: flowable
+      POSTGRES_PASSWORD: flowable
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowable"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - flowable-network
+
+  # Flowable All-in-One - Web UI + REST API
+  # Access at http://localhost:8080 (Modeler/Admin/Task UI)
+  # REST API also available at http://localhost:8080/flowable-rest/
+  flowable:
+    image: flowable/all-in-one:latest
+    container_name: flowable-app
+    environment:
+      # Database configuration
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/flowable
+      SPRING_DATASOURCE_USERNAME: flowable
+      SPRING_DATASOURCE_PASSWORD: flowable
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      
+      # Admin credentials
+      FLOWABLE_COMMON_APP_ADMIN_USER_ID: admin
+      FLOWABLE_COMMON_APP_ADMIN_USER_PASSWORD: test
+      
+      # Disable external authentication methods
+      FLOWABLE_COMMON_APP_SECURITY_AUTHENTICATION_WINDOWS_ENABLED: "false"
+      FLOWABLE_COMMON_APP_SECURITY_AUTHENTICATION_LDAP_ENABLED: "false"
+      
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - flowable-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/flowable-modeler/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  postgres_data:
+
+networks:
+  flowable-network:
+    driver: bridge

@@ -1,0 +1,33 @@
+# Multi-stage build for Flowable from source (alternative - slower but builds your version)
+# Use: docker-compose.yml with Option 2 uncommented
+
+FROM maven:3.9-eclipse-temurin-17-alpine AS builder
+
+WORKDIR /build
+
+# Copy project files
+COPY pom.xml .
+COPY .mvn .mvn
+COPY modules modules
+COPY build-tools build-tools
+COPY distro distro
+
+# Build with distro profile
+RUN mvn clean install -DskipTests -P distro -q
+
+# Extract the distribution
+RUN cd distro/target && \
+    find . -name "*.zip" -exec unzip -q {} \; && \
+    ls -la
+
+# Runtime stage
+FROM eclipse-temurin:17-jre-alpine
+
+WORKDIR /app
+
+# Copy built distribution
+COPY --from=builder /build/distro/target/flowable-* .
+
+EXPOSE 8080
+
+CMD ["/app/flowable-rest.sh"]

@@ -1,0 +1,10 @@
+target/
+node_modules/
+*.class
+.git
+.gitignore
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.github/
